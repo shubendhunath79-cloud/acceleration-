@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEONTYPE // OS — Touch Typing, Z-Type Arcade & Shortcut Dojo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: JetBrains Mono & Orbitron -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            display: ['"Orbitron"', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              bg: '#040d07',
+              panel: '#08170e',
+              card: '#0c2114',
+              border: '#143d24',
+              neon: '#00ff66',
+              lime: '#39ff14',
+              emerald: '#10b981',
+              dim: '#1e5c37',
+              danger: '#ff2a55',
+              amber: '#ffb700',
+              cyan: '#00f0ff',
+              purple: '#c084fc'
+            }
+          },
+          boxShadow: {
+            'neon': '0 0 12px rgba(0, 255, 102, 0.45), 0 0 28px rgba(0, 255, 102, 0.18)',
+            'neon-sm': '0 0 8px rgba(0, 255, 102, 0.35)',
+            'neon-strong': '0 0 18px rgba(57, 255, 20, 0.7), 0 0 40px rgba(0, 255, 102, 0.35)',
+            'danger': '0 0 14px rgba(255, 42, 85, 0.55)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #040d07;
+      --neon-primary: #00ff66;
+      --neon-bright: #39ff14;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #040d07;
+      color: #d1fae5;
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(0, 255, 102, 0.08) 0%, transparent 60%),
+        linear-gradient(rgba(0, 255, 102, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 102, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Subtle CRT Scanline Overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.22) 50%
+      );
+      background-size: 100% 4px;
+      opacity: 0.45;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #040d07;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #143d24;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00ff66;
+    }
+
+    /* Neon Text Glow */
+    .text-glow {
+      text-shadow: 0 0 10px rgba(0, 255, 102, 0.6), 0 0 22px rgba(0, 255, 102, 0.3);
+    }
+    .text-glow-lime {
+      text-shadow: 0 0 12px rgba(57, 255, 20, 0.75);
+    }
+
+    /* Blinking Terminal Cursor */
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blinkCursor 0.9s infinite;
+    }
+
+    /* Typing Character States */
+    .char-current {
+      background-color: rgba(0, 255, 102, 0.25);
+      border-bottom: 3px solid #39ff14;
+      color: #ffffff;
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.5);
+    }
+    .char-correct {
+      color: #00ff66;
+      text-shadow: 0 0 6px rgba(0, 255, 102, 0.4);
+    }
+    .char-error {
+      color: #ff2a55;
+      background-color: rgba(255, 42, 85, 0.22);
+      border-bottom: 2px solid #ff2a55;
+      border-radius: 2px;
+    }
+
+    /* Virtual Keyboard Keycaps */
+    .keycap {
+      transition: all 0.08s ease;
+      user-select: none;
+    }
+    .keycap-target {
+      transform: translateY(-2px) scale(1.06);
+      background-color: #00ff66 !important;
+      color: #040d07 !important;
+      font-weight: 800 !important;
+      border-color: #ffffff !important;
+      box-shadow: 0 0 16px #00ff66, 0 0 30px rgba(57, 255, 20, 0.7) !important;
+      z-index: 10;
+    }
+    .keycap-pressed {
+      transform: translateY(2px) scale(0.96);
+      background-color: #39ff14 !important;
+      color: #040d07 !important;
+      box-shadow: 0 0 12px #39ff14 !important;
+    }
+
+    /* Finger Color Zone Borders & Accents */
+    .zone-pinky-l   { border-color: #f43f5e; background: rgba(244, 63, 94, 0.09); }
+    .zone-ring-l    { border-color: #f59e0b; background: rgba(245, 158, 11, 0.09); }
+    .zone-middle-l  { border-color: #eab308; background: rgba(234, 179, 8, 0.09); }
+    .zone-index-l   { border-color: #10b981; background: rgba(16, 185, 129, 0.11); }
+    .zone-index-r   { border-color: #06b6d4; background: rgba(6, 182, 212, 0.11); }
+    .zone-middle-r  { border-color: #3b82f6; background: rgba(59, 130, 246, 0.09); }
+    .zone-ring-r    { border-color: #a855f7; background: rgba(168, 85, 247, 0.09); }
+    .zone-pinky-r   { border-color: #ec4899; background: rgba(236, 72, 153, 0.09); }
+    .zone-thumb     { border-color: #00ff66; background: rgba(0, 255, 102, 0.09); }
+
+    /* Canvas Container */
+    #ztype-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.75rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyber-neon selection:text-cyber-bg">
+  <!-- CRT Scanline Effect -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- TOP GLOWING NAVIGATION BAR -->
+  <header class="sticky top-0 z-50 bg-cyber-bg/90 backdrop-blur-md border-b border-cyber-border shadow-neon-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between h-auto py-3 md:h-16 gap-3">
+        <!-- Brand Logo -->
+        <button onclick="navigateTo('home')" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-lg bg-cyber-card border border-cyber-neon flex items-center justify-center shadow-neon-sm group-hover:shadow-neon transition">
+            <span class="font-display font-black text-cyber-neon text-lg">N_</span>
+          </div>
+          <div class="text-left">
+            <span class="font-display font-extrabold tracking-wider text-white text-base sm:text-lg block leading-none">
+              NEON<span class="text-cyber-neon text-glow">TYPE</span>
+            </span>
+            <span class="text-[10px] text-emerald-400/80 tracking-widest uppercase">OS v2.6 // Neural Matrix</span>
+          </div>
+        </button>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 order-3 md:order-2 w-full md:w-auto justify-center overflow-x-auto pb-1 md:pb-0">
+          <button id="nav-home" onclick="navigateTo('home')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition flex items-center gap-1.5">
+            <span>⌘</span> HOME
+          </button>
+          <button id="nav-lessons" onclick="navigateTo('lessons')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition flex items-center gap-1.5">
+            <span>⌨</span> LESSONS
+          </button>
+          <button id="nav-arcade" onclick="navigateTo('arcade')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition flex items-center gap-1.5">
+            <span>🚀</span> Z-TYPE ARCADE
+          </button>
+          <button id="nav-shortcuts" onclick="navigateTo('shortcuts')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition flex items-center gap-1.5">
+            <span>⚡</span> SHORTCUT DOJO
+          </button>
+        </nav>
+
+        <!-- Audio Toggle & User Rank Pill -->
+        <div class="flex items-center gap-2.5 order-2 md:order-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg bg-cyber-panel border border-cyber-border text-xs">
+            <span class="w-2 h-2 rounded-full bg-cyber-neon animate-pulse"></span>
+            <span class="text-emerald-300/80">RANK:</span>
+            <span id="header-rank" class="font-bold text-cyber-neon">NOVICE</span>
+          </div>
+
+          <button id="sound-toggle-btn" onclick="toggleSound()" title="Toggle Web Audio Synth FX"
+            class="px-3 py-1.5 rounded-lg bg-cyber-card border border-cyber-neon/60 text-cyber-neon hover:bg-cyber-neon hover:text-cyber-bg transition text-xs font-bold flex items-center gap-1.5 shadow-neon-sm">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-label" class="hidden sm:inline">SFX: ON</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWPORT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- PAGE 1: HOME PAGE (COMMAND CENTER)                                  -->
+    <!-- =================================================================== -->
+    <section id="page-home" class="page-section space-y-8">
+      <!-- Hero Banner -->
+      <div class="relative rounded-2xl bg-cyber-panel border border-cyber-border p-6 sm:p-10 overflow-hidden shadow-neon-sm">
+        <div class="absolute -right-16 -top-16 w-64 h-64 bg-cyber-neon/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyber-card border border-cyber-neon/40 text-xs text-cyber-neon font-semibold">
+              <span>●</span> NEURAL KEYSTROKE ACCELERATION PROTOCOL
+            </div>
+            <h1 class="font-display text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
+              MASTER THE <span class="text-cyber-neon text-glow">KEYBOARD</span>.<br />
+              OUTPACE THE <span class="text-cyber-lime text-glow-lime">MACHINE</span>.
+            </h1>
+            <p class="text-emerald-200/80 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Train ergonomic finger placement with real-time zone mapping, blast incoming cyber-drones in <strong class="text-cyber-neon">Z-Type Arcade</strong>, and build muscle memory for OS & IDE shortcuts—zero mouse required.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="navigateTo('lessons')" class="px-5 py-3 rounded-xl bg-cyber-neon text-cyber-bg font-extrabold text-sm hover:bg-cyber-lime transition shadow-neon flex items-center gap-2">
+                <span>⌨</span> START LEVEL TRAINING
+              </button>
+              <button onclick="navigateTo('arcade')" class="px-5 py-3 rounded-xl bg-cyber-card border border-cyber-neon text-cyber-neon font-bold text-sm hover:bg-cyber-neon/15 transition flex items-center gap-2">
+                <span>🚀</span> PLAY Z-TYPE ARCADE
+              </button>
+              <button onclick="navigateTo('shortcuts')" class="px-5 py-3 rounded-xl bg-cyber-card border border-emerald-500/40 text-emerald-200 font-bold text-sm hover:border-cyber-neon hover:text-cyber-neon transition flex items-center gap-2">
+                <span>⚡</span> SHORTCUT DOJO
+              </button>
+            </div>
+          </div>
+
+          <!-- Animated Live Terminal Preview -->
+          <div class="lg:col-span-5">
+            <div class="rounded-xl bg-cyber-bg border border-cyber-neon/50 p-4 sm:p-5 shadow-neon font-mono text-xs sm:text-sm">
+              <div class="flex items-center justify-between pb-3 mb-3 border-b border-cyber-border">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+                  <span class="w-3 h-3 rounded-full bg-amber-400/80"></span>
+                  <span class="w-3 h-3 rounded-full bg-cyber-neon"></span>
+                </div>
+                <span class="text-[11px] text-emerald-400/70">neontype@matrix:~</span>
+              </div>
+              <div class="space-y-2 text-emerald-300/90 min-h-[145px]">
+                <div class="text-emerald-500">$ ./init_neural_link.sh --mode=turbo</div>
+                <div id="hero-terminal-output" class="text-white leading-relaxed"></div>
+                <div class="pt-2 flex items-center gap-2 text-xs text-cyber-neon">
+                  <span>&gt;</span>
+                  <span id="hero-typing-demo" class="font-bold"></span><span class="inline-block w-2 h-4 bg-cyber-neon cursor-blink"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetry Stats Grid (Persisted in localStorage) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border p-5 hover:border-cyber-neon/60 transition">
+          <div class="text-xs text-emerald-400/70 uppercase tracking-wider mb-1">Peak Velocity</div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-peak-wpm" class="font-display text-3xl sm:text-4xl font-black text-cyber-neon text-glow">0</span>
+            <span class="text-xs font-bold text-emerald-400">WPM</span>
+          </div>
+          <div class="text-[11px] text-emerald-300/60 mt-2">All-time personal record</div>
+        </div>
+
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border p-5 hover:border-cyber-neon/60 transition">
+          <div class="text-xs text-emerald-400/70 uppercase tracking-wider mb-1">Avg Precision</div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-avg-acc" class="font-display text-3xl sm:text-4xl font-black text-white">100</span>
+            <span class="text-xs font-bold text-cyber-neon">%</span>
+          </div>
+          <div class="text-[11px] text-emerald-300/60 mt-2">Keystroke accuracy rating</div>
+        </div>
+
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border p-5 hover:border-cyber-neon/60 transition">
+          <div class="text-xs text-emerald-400/70 uppercase tracking-wider mb-1">Neural XP / Rank</div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-xp" class="font-display text-3xl sm:text-4xl font-black text-cyber-lime">0</span>
+            <span class="text-xs font-bold text-emerald-400">XP</span>
+          </div>
+          <div id="stat-rank-label" class="text-[11px] text-cyber-neon font-semibold mt-2">RANK: NOVICE</div>
+        </div>
+
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border p-5 hover:border-cyber-neon/60 transition">
+          <div class="text-xs text-emerald-400/70 uppercase tracking-wider mb-1">Z-Type High Score</div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-ztype-score" class="font-display text-3xl sm:text-4xl font-black text-amber-400">0</span>
+            <span class="text-xs font-bold text-emerald-400">PTS</span>
+          </div>
+          <div class="text-[11px] text-emerald-300/60 mt-2">Arcade combat high score</div>
+        </div>
+      </div>
+
+      <!-- Interactive Finger Zone Visualizer Sandbox -->
+      <div class="rounded-2xl bg-cyber-panel border border-cyber-border p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-cyber-border pb-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
+              <span class="text-cyber-neon">◈</span> INTERACTIVE FINGER-TO-KEY ZONE VISUALIZER
+            </h2>
+            <p class="text-xs sm:text-sm text-emerald-300/75 mt-1">
+              Hover over or physically press any key on your keyboard to inspect which finger is biomechanically assigned to press it.
+            </p>
+          </div>
+          <div id="home-finger-readout" class="px-4 py-2.5 rounded-xl bg-cyber-bg border border-cyber-neon/60 text-sm font-bold text-cyber-neon shadow-neon-sm text-center min-w-[240px]">
+            PRESS OR HOVER ANY KEY
+          </div>
+        </div>
+
+        <!-- Finger Legend Pills -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+          <div class="px-3 py-1.5 rounded-lg border zone-pinky-l flex items-center justify-between">
+            <span class="text-rose-300 font-semibold">Left Pinky</span><span class="text-[10px] opacity-75">Q A Z 1</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-ring-l flex items-center justify-between">
+            <span class="text-amber-300 font-semibold">Left Ring</span><span class="text-[10px] opacity-75">W S X 2</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-middle-l flex items-center justify-between">
+            <span class="text-yellow-300 font-semibold">Left Middle</span><span class="text-[10px] opacity-75">E D C 3</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-index-l flex items-center justify-between">
+            <span class="text-emerald-300 font-semibold">Left Index</span><span class="text-[10px] opacity-75">R T F G V B</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-thumb flex items-center justify-between">
+            <span class="text-cyber-neon font-semibold">Thumbs</span><span class="text-[10px] opacity-75">SPACEBAR</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-index-r flex items-center justify-between">
+            <span class="text-cyan-300 font-semibold">Right Index</span><span class="text-[10px] opacity-75">Y U H J N M</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-middle-r flex items-center justify-between">
+            <span class="text-blue-300 font-semibold">Right Middle</span><span class="text-[10px] opacity-75">I K , 8</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-ring-r flex items-center justify-between">
+            <span class="text-purple-300 font-semibold">Right Ring</span><span class="text-[10px] opacity-75">O L . 9</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg border zone-pinky-r flex items-center justify-between col-span-2 sm:col-span-1">
+            <span class="text-pink-300 font-semibold">Right Pinky</span><span class="text-[10px] opacity-75">P ; / [ ]</span>
+          </div>
+        </div>
+
+        <!-- Home Virtual Keyboard -->
+        <div id="home-virtual-keyboard" class="overflow-x-auto pb-2"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 2: LESSONS PAGE (LEVEL-BASED TOUCH TYPING ACADEMY)             -->
+    <!-- =================================================================== -->
+    <section id="page-lessons" class="page-section hidden space-y-6">
+      <!-- Top Level Selector Bar -->
+      <div class="rounded-2xl bg-cyber-panel border border-cyber-border p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-white flex items-center gap-2">
+              <span class="text-cyber-neon">⌨</span> TOUCH TYPING ACADEMY
+            </h2>
+            <p class="text-xs sm:text-sm text-emerald-300/75">Select a training module. Follow the highlighted key & finger indicator below.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="resetCurrentLesson()" class="px-3.5 py-2 rounded-lg bg-cyber-card border border-cyber-neon/50 text-cyber-neon hover:bg-cyber-neon hover:text-cyber-bg transition text-xs font-bold">
+              ↻ RESTART DRILL
+            </button>
+            <button onclick="nextLesson()" class="px-3.5 py-2 rounded-lg bg-cyber-neon text-cyber-bg hover:bg-cyber-lime transition text-xs font-extrabold">
+              NEXT LEVEL →
+            </button>
+          </div>
+        </div>
+
+        <!-- Level Pills -->
+        <div id="lesson-tabs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <!-- Live Telemetry HUD -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border px-4 py-3 flex items-center justify-between">
+          <span class="text-xs text-emerald-400/75">SPEED</span>
+          <span class="font-display text-xl font-black text-cyber-neon"><span id="lesson-wpm">0</span> <span class="text-xs">WPM</span></span>
+        </div>
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border px-4 py-3 flex items-center justify-between">
+          <span class="text-xs text-emerald-400/75">ACCURACY</span>
+          <span class="font-display text-xl font-black text-white"><span id="lesson-acc">100</span>%</span>
+        </div>
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border px-4 py-3 flex items-center justify-between">
+          <span class="text-xs text-emerald-400/75">STREAK</span>
+          <span class="font-display text-xl font-black text-cyber-lime"><span id="lesson-combo">0</span>x</span>
+        </div>
+        <div class="rounded-xl bg-cyber-panel border border-cyber-border px-4 py-3 flex items-center justify-between">
+          <span class="text-xs text-emerald-400/75">PROGRESS</span>
+          <span class="font-display text-xl font-black text-emerald-300"><span id="lesson-progress">0</span>%</span>
+        </div>
+      </div>
+
+      <!-- Active Typing Arena -->
+      <div class="rounded-2xl bg-cyber-bg border-2 border-cyber-neon/50 p-6 sm:p-8 shadow-neon relative">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-cyber-border">
+          <span id="lesson-title-badge" class="text-xs font-bold uppercase tracking-wider text-cyber-neon">LEVEL 1: HOME ROW ANCHORS</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-emerald-300/70">REQUIRED FINGER:</span>
+            <span id="lesson-target-finger-badge" class="px-3 py-1 rounded-md bg-cyber-neon text-cyber-bg font-extrabold text-xs uppercase tracking-wide shadow-neon-sm">
+              LEFT INDEX (F)
+            </span>
+          </div>
+        </div>
+
+        <!-- Prompt Text Display -->
+        <div id="lesson-text-display" onclick="focusLessonInput()"
+          class="font-mono text-xl sm:text-2xl md:text-3xl leading-relaxed tracking-wide select-none cursor-text min-h-[110px] break-words">
+        </div>
+
+        <!-- Hidden input for mobile/desktop reliable capture -->
+        <input id="lesson-hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+          class="opacity-0 absolute inset-0 w-full h-full cursor-text -z-10" />
+
+        <!-- Completion Banner (Hidden until done) -->
+        <div id="lesson-complete-banner" class="hidden mt-6 p-5 rounded-xl bg-cyber-card border border-cyber-neon text-center space-y-3">
+          <div class="font-display text-xl sm:text-2xl font-black text-cyber-neon text-glow">MODULE COMPLETE! +150 XP</div>
+          <p id="lesson-summary-text" class="text-sm text-emerald-200"></p>
+          <div class="flex justify-center gap-3 pt-1">
+            <button onclick="resetCurrentLesson()" class="px-4 py-2 rounded-lg bg-cyber-bg border border-cyber-neon text-cyber-neon text-xs font-bold hover:bg-cyber-neon/15">
+              REPEAT MODULE
+            </button>
+            <button onclick="nextLesson()" class="px-5 py-2 rounded-lg bg-cyber-neon text-cyber-bg text-xs font-extrabold hover:bg-cyber-lime shadow-neon-sm">
+              ADVANCE TO NEXT LEVEL →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Virtual Keyboard + Finger Guide -->
+      <div class="rounded-2xl bg-cyber-panel border border-cyber-border p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-emerald-300 uppercase tracking-wider">LIVE FINGER-ZONE KEYBOARD GUIDE</span>
+          <span class="text-emerald-400/75">Keep index fingers anchored on tactile bumps <strong class="text-cyber-neon">[F]</strong> & <strong class="text-cyber-neon">[J]</strong></span>
+        </div>
+        <div id="lesson-virtual-keyboard" class="overflow-x-auto pb-1"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 3: Z-TYPE ARCADE PAGE (SPACE SHOOTER TYPING GAME)              -->
+    <!-- =================================================================== -->
+    <section id="page-arcade" class="page-section hidden space-y-5">
+      <!-- Top Arcade HUD -->
+      <div class="rounded-2xl bg-cyber-panel border border-cyber-border p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cyber-card border border-cyber-neon flex items-center justify-center text-xl shadow-neon-sm">
+            🚀
+          </div>
+          <div>
+            <h2 class="font-display text-lg sm:text-xl font-black text-white tracking-wide">
+              Z-TYPE <span class="text-cyber-neon">CYBER DEFENSE</span>
+            </h2>
+            <p class="text-xs text-emerald-300/75">Type enemy words to fire plasma lasers. Press <strong class="text-amber-400">SPACE</strong> when EMP is charged. <strong class="text-amber-400">ESC</strong> pauses.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <div class="text-center">
+            <div class="text-[10px] text-emerald-400/70 uppercase">WAVE</div>
+            <div id="arcade-wave" class="font-display text-xl font-black text-cyber-neon">1</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] text-emerald-400/70 uppercase">SCORE</div>
+            <div id="arcade-score" class="font-display text-xl font-black text-white">0</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] text-emerald-400/70 uppercase">SHIELDS</div>
+            <div id="arcade-lives" class="font-display text-lg font-black text-rose-400">♥♥♥</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[10px] text-emerald-400/70 uppercase">EMP CHARGE</div>
+            <div class="w-24 h-3 bg-cyber-bg rounded-full border border-cyber-border overflow-hidden mt-1">
+              <div id="arcade-emp-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Game Arena -->
+      <div id="ztype-container" class="relative w-full h-[500px] sm:h-[560px] rounded-2xl bg-cyber-bg border-2 border-cyber-neon/60 shadow-neon overflow-hidden">
+        <canvas id="ztype-canvas"></canvas>
+
+        <!-- Start / Game Over Overlay -->
+        <div id="arcade-overlay" class="absolute inset-0 bg-cyber-bg/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+          <div id="arcade-overlay-badge" class="px-3 py-1 rounded-full bg-cyber-card border border-cyber-neon text-cyber-neon text-xs font-bold mb-3">
+            ORBITAL DEFENSE SYSTEM READY
+          </div>
+          <h3 id="arcade-overlay-title" class="font-display text-3xl sm:text-5xl font-black text-white mb-3">
+            Z-TYPE <span class="text-cyber-neon text-glow">INTERCEPTOR</span>
+          </h3>
+          <p id="arcade-overlay-desc" class="text-emerald-200/80 text-sm max-w-md mb-6 leading-relaxed">
+            Hostile syntax drones are descending toward the mainframe. Type their locked word signatures to vaporize them before breach!
+          </p>
+          <div id="arcade-final-stats" class="hidden grid grid-cols-3 gap-4 mb-6 w-full max-w-md">
+            <div class="p-3 rounded-xl bg-cyber-panel border border-cyber-border">
+              <div class="text-[10px] text-emerald-400">FINAL SCORE</div>
+              <div id="arcade-end-score" class="font-display text-xl font-black text-cyber-neon">0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-cyber-panel border border-cyber-border">
+              <div class="text-[10px] text-emerald-400">WAVE REACHED</div>
+              <div id="arcade-end-wave" class="font-display text-xl font-black text-white">1</div>
+            </div>
+            <div class="p-3 rounded-xl bg-cyber-panel border border-cyber-border">
+              <div class="text-[10px] text-emerald-400">ACCURACY</div>
+              <div id="arcade-end-acc" class="font-display text-xl font-black text-cyber-lime">100%</div>
+            </div>
+          </div>
+          <button onclick="startZTypeGame()" class="px-7 py-3.5 rounded-xl bg-cyber-neon text-cyber-bg font-display font-black text-sm sm:text-base hover:bg-cyber-lime transition shadow-neon-strong tracking-wider">
+            ▶ LAUNCH MISSION
+          </button>
+        </div>
+
+        <!-- Mobile Quick Input Trigger for Touchscreen Players -->
+        <input id="arcade-mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+          placeholder="Tap here to type on mobile..."
+          class="sm:hidden absolute bottom-3 left-3 right-3 z-10 px-3 py-2 rounded-lg bg-cyber-panel/90 border border-cyber-neon text-white text-xs focus:outline-none" />
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 4: SHORTCUT DOJO PAGE (OS & IDE SHORTCUT TRAINER)              -->
+    <!-- =================================================================== -->
+    <section id="page-shortcuts" class="page-section hidden space-y-6">
+      <!-- Dojo Header & OS Switcher -->
+      <div class="rounded-2xl bg-cyber-panel border border-cyber-border p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-white flex items-center gap-2">
+            <span class="text-cyber-neon">⚡</span> KEYBOARD SHORTCUT DOJO
+          </h2>
+          <p class="text-xs sm:text-sm text-emerald-300/75 mt-1">
+            Execute the requested shortcut on your physical keyboard (or click the virtual keycaps for browser-reserved combos).
+          </p>
+        </div>
+
+        <!-- OS Selector -->
+        <div class="flex items-center gap-2 bg-cyber-bg p-1.5 rounded-xl border border-cyber-border self-start md:self-auto">
+          <button id="os-btn-win" onclick="setShortcutOS('win')" class="px-4 py-2 rounded-lg text-xs font-extrabold transition bg-cyber-neon text-cyber-bg shadow-neon-sm">
+            🪟 WINDOWS / LINUX (Ctrl)
+          </button>
+          <button id="os-btn-mac" onclick="setShortcutOS('mac')" class="px-4 py-2 rounded-lg text-xs font-extrabold transition text-emerald-300 hover:text-white">
+             macOS (Cmd ⌘)
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div id="shortcut-category-tabs" class="flex flex-wrap gap-2"></div>
+
+      <!-- Active Shortcut Challenge Card -->
+      <div class="rounded-2xl bg-cyber-bg border-2 border-cyber-neon/60 p-6 sm:p-10 shadow-neon text-center space-y-6">
+        <div class="flex items-center justify-between text-xs text-emerald-400/80 border-b border-cyber-border pb-3">
+          <span id="shortcut-category-label" class="font-bold uppercase tracking-wider text-cyber-neon">TEXT EDITING</span>
+          <span>MASTERED: <strong id="shortcut-mastered-count" class="text-white">0</strong> / <span id="shortcut-total-count">0</span></span>
+        </div>
+
+        <div class="space-y-2 py-2">
+          <div class="text-xs uppercase tracking-widest text-emerald-400/75">MISSION OBJECTIVE</div>
+          <h3 id="shortcut-prompt-title" class="font-display text-2xl sm:text-3xl font-black text-white">
+            Save Current Document
+          </h3>
+          <p id="shortcut-prompt-desc" class="text-sm text-emerald-200/75 max-w-xl mx-auto">
+            Trigger the universal save command immediately without reaching for your mouse.
+          </p>
+        </div>
+
+        <!-- Visual Keycap Combination Display -->
+        <div id="shortcut-keycaps-display" class="flex flex-wrap items-center justify-center gap-3 py-2"></div>
+
+        <!-- Live Pressed Keys Feedback -->
+        <div class="min-h-[32px] flex items-center justify-center">
+          <span id="shortcut-feedback-msg" class="text-xs sm:text-sm font-bold text-emerald-300/80">
+            Waiting for key combination...
+          </span>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button onclick="simulateShortcutSuccess()" class="px-4 py-2 rounded-lg bg-cyber-card border border-cyber-neon/50 text-cyber-neon hover:bg-cyber-neon/15 text-xs font-bold transition">
+            ⚡ SIMULATE / TRIGGER COMBO
+          </button>
+          <button onclick="nextShortcutChallenge()" class="px-4 py-2 rounded-lg bg-cyber-panel border border-cyber-border text-emerald-200 hover:border-cyber-neon text-xs font-bold transition">
+            SKIP CHALLENGE →
+          </button>
+        </div>
+      </div>
+
+      <!-- Full Shortcut Reference Matrix -->
+      <div class="rounded-2xl bg-cyber-panel border border-cyber-border p-5 space-y-4">
+        <h3 class="font-display text-base font-bold text-white uppercase tracking-wider">
+          ◈ COMMAND CHEAT SHEET (<span id="cheatsheet-os-label">WINDOWS / LINUX</span>)
+        </h3>
+        <div id="shortcut-cheatsheet-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-cyber-border bg-cyber-bg/90 py-4 px-4 text-center text-xs text-emerald-400/60">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>NEONTYPE // OS — Built for Biomechanical Touch-Typing & Shortcut Fluency</span>
+      <span>Fingers on <strong class="text-cyber-neon">F</strong> & <strong class="text-cyber-neon">J</strong> • Eyes on Screen</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE: AUDIO, KEYBOARD MAP, LESSONS, ZTYPE, SHORTCUTS     -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =========================================================================
+       1. WEB AUDIO API SYNTHESIZER (Zero External Files)
+       ========================================================================= */
+    const SoundEngine = {
+      ctx: null,
+      enabled: true,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      // Crisp mechanical switch clack
+      playKeyClick() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520 + Math.random() * 90, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.035);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      },
+
+      // Low buzz/thud on typo
+      playError() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.linearRampToValueAtTime(85, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      },
+
+      // ZType plasma laser shot
+      playLaser() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1100, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      },
+
+      // ZType ship explosion boom
+      playExplosion() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.28);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      },
+
+      // Celebratory cyber arpeggio
+      playSuccess() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.065;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        });
+      }
+    };
+
+    function toggleSound() {
+      SoundEngine.enabled = !SoundEngine.enabled;
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      if (SoundEngine.enabled) {
+        SoundEngine.playSuccess();
+        icon.textContent = '🔊';
+        label.textContent = 'SFX: ON';
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = 'SFX: OFF';
+      }
+    }
+
+    /* =========================================================================
+       2. PERSISTENT PLAYER STATS (localStorage)
+       ========================================================================= */
+    const DEFAULT_STATS = {
+      peakWpm: 0,
+      totalAccuracySum: 0,
+      sessionsCompleted: 0,
+      xp: 0,
+      ztypeHighScore: 0
+    };
+
+    let playerStats = { ...DEFAULT_STATS };
+    try {
+      const saved = localStorage.getItem('neontype_os_stats_v1');
+      if (saved) playerStats = { ...DEFAULT_STATS, ...JSON.parse(saved) };
+    } catch (e) {
+      console.warn('Storage unavailable', e);
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem('neontype_os_stats_v1', JSON.stringify(playerStats));
+      } catch (e) {}
+      updateDashboardUI();
+    }
+
+    function computeRank(xp) {
+      if (xp >= 3000) return 'TERMINAL GOD';
+      if (xp >= 1500) return 'NETRUNNER ELITE';
+      if (xp >= 700)  return 'CYBER TYPIST';
+      if (xp >= 250)  return 'KEYSTROKER';
+      return 'NOVICE';
+    }
+
+    function updateDashboardUI() {
+      document.getElementById('stat-peak-wpm').textContent = playerStats.peakWpm;
+      const avgAcc = playerStats.sessionsCompleted > 0
+        ? Math.round(playerStats.totalAccuracySum / playerStats.sessionsCompleted)
+        : 100;
+      document.getElementById('stat-avg-acc').textContent = avgAcc;
+      document.getElementById('stat-xp').textContent = playerStats.xp;
+      document.getElementById('stat-ztype-score').textContent = playerStats.ztypeHighScore;
+
+      const rank = computeRank(playerStats.xp);
+      document.getElementById('stat-rank-label').textContent = `RANK: ${rank}`;
+      document.getElementById('header-rank').textContent = rank;
+    }
+
+    /* =========================================================================
+       3. FINGER-TO-KEY BIOMECHANICAL MAPPING & VIRTUAL KEYBOARD RENDERER
+       ========================================================================= */
+    const FINGER_MAP = {
+      // Left Pinky
+      '`': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      '~': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      '1': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      '!': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      'q': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      'a': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      'z': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      'tab': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      'caps': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+      'shiftl': { finger: 'LEFT PINKY', zone: 'zone-pinky-l' },
+
+      // Left Ring
+      '2': { finger: 'LEFT RING', zone: 'zone-ring-l' },
+      '@': { finger: 'LEFT RING', zone: 'zone-ring-l' },
+      'w': { finger: 'LEFT RING', zone: 'zone-ring-l' },
+      's': { finger: 'LEFT RING', zone: 'zone-ring-l' },
+      'x': { finger: 'LEFT RING', zone: 'zone-ring-l' },
+
+      // Left Middle
+      '3': { finger: 'LEFT MIDDLE', zone: 'zone-middle-l' },
+      '#': { finger: 'LEFT MIDDLE', zone: 'zone-middle-l' },
+      'e': { finger: 'LEFT MIDDLE', zone: 'zone-middle-l' },
+      'd': { finger: 'LEFT MIDDLE', zone: 'zone-middle-l' },
+      'c': { finger: 'LEFT MIDDLE', zone: 'zone-middle-l' },
+
+      // Left Index
+      '4': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      '$': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      '5': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      '%': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      'r': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      't': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      'f': { finger: 'LEFT INDEX (HOME BUMP)', zone: 'zone-index-l' },
+      'g': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      'v': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+      'b': { finger: 'LEFT INDEX', zone: 'zone-index-l' },
+
+      // Right Index
+      '6': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      '^': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      '7': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      '&': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      'y': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      'u': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      'h': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      'j': { finger: 'RIGHT INDEX (HOME BUMP)', zone: 'zone-index-r' },
+      'n': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+      'm': { finger: 'RIGHT INDEX', zone: 'zone-index-r' },
+
+      // Right Middle
+      '8': { finger: 'RIGHT MIDDLE', zone: 'zone-middle-r' },
+      '*': { finger: 'RIGHT MIDDLE', zone: 'zone-middle-r' },
+      'i': { finger: 'RIGHT MIDDLE', zone: 'zone-middle-r' },
+      'k': { finger: 'RIGHT MIDDLE', zone: 'zone-middle-r' },
+      ',': { finger: 'RIGHT MIDDLE', zone: 'zone-middle-r' },
+      '<': { finger: 'RIGHT MIDDLE', zone: 'zone-middle-r' },
+
+      // Right Ring
+      '9': { finger: 'RIGHT RING', zone: 'zone-ring-r' },
+      '(': { finger: 'RIGHT RING', zone: 'zone-ring-r' },
+      'o': { finger: 'RIGHT RING', zone: 'zone-ring-r' },
+      'l': { finger: 'RIGHT RING', zone: 'zone-ring-r' },
+      '.': { finger: 'RIGHT RING', zone: 'zone-ring-r' },
+      '>': { finger: 'RIGHT RING', zone: 'zone-ring-r' },
+
+      // Right Pinky
+      '0': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      ')': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '-': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '_': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '=': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '+': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      'p': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '[': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '{': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      ']': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '}': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '\\': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '|': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      ';': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      ':': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      "'": { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '"': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '/': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      '?': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      'backspace': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      'enter': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+      'shiftr': { finger: 'RIGHT PINKY', zone: 'zone-pinky-r' },
+
+      // Thumbs
+      ' ': { finger: 'LEFT / RIGHT THUMB', zone: 'zone-thumb' }
+    };
+
+    const KEYBOARD_ROWS = [
+      [
+        { label: '`', code: '`' }, { label: '1', code: '1' }, { label: '2', code: '2' }, { label: '3', code: '3' },
+        { label: '4', code: '4' }, { label: '5', code: '5' }, { label: '6', code: '6' }, { label: '7', code: '7' },
+        { label: '8', code: '8' }, { label: '9', code: '9' }, { label: '0', code: '0' }, { label: '-', code: '-' },
+        { label: '=', code: '=' }, { label: '⌫', code: 'backspace', width: 'w-16' }
+      ],
+      [
+        { label: 'TAB', code: 'tab', width: 'w-14' }, { label: 'Q', code: 'q' }, { label: 'W', code: 'w' },
+        { label: 'E', code: 'e' }, { label: 'R', code: 'r' }, { label: 'T', code: 't' }, { label: 'Y', code: 'y' },
+        { label: 'U', code: 'u' }, { label: 'I', code: 'i' }, { label: 'O', code: 'o' }, { label: 'P', code: 'p' },
+        { label: '[', code: '[' }, { label: ']', code: ']' }, { label: '\\', code: '\\', width: 'w-12' }
+      ],
+      [
+        { label: 'CAPS', code: 'caps', width: 'w-16' }, { label: 'A', code: 'a' }, { label: 'S', code: 's' },
+        { label: 'D', code: 'd' }, { label: 'F', code: 'f', bump: true }, { label: 'G', code: 'g' },
+        { label: 'H', code: 'h' }, { label: 'J', code: 'j', bump: true }, { label: 'K', code: 'k' },
+        { label: 'L', code: 'l' }, { label: ';', code: ';' }, { label: "'", code: "'" },
+        { label: 'ENTER', code: 'enter', width: 'w-20' }
+      ],
+      [
+        { label: 'SHIFT', code: 'shiftl', width: 'w-20' }, { label: 'Z', code: 'z' }, { label: 'X', code: 'x' },
+        { label: 'C', code: 'c' }, { label: 'V', code: 'v' }, { label: 'B', code: 'b' }, { label: 'N', code: 'n' },
+        { label: 'M', code: 'm' }, { label: ',', code: ',' }, { label: '.', code: '.' }, { label: '/', code: '/' },
+        { label: 'SHIFT', code: 'shiftr', width: 'w-24' }
+      ],
+      [
+        { label: 'SPACEBAR (THUMBS)', code: ' ', width: 'w-72 sm:w-96' }
+      ]
+    ];
+
+    function buildVirtualKeyboard(containerId, interactiveHover = false) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex flex-col items-center gap-1.5 min-w-[660px] select-none';
+
+      KEYBOARD_ROWS.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'flex items-center justify-center gap-1.5';
+
+        row.forEach(keyObj => {
+          const info = FINGER_MAP[keyObj.code] || { finger: 'STANDARD', zone: 'border-cyber-border' };
+          const btn = document.createElement('div');
+          btn.dataset.keyCode = keyObj.code;
+          btn.className = `keycap ${keyObj.width || 'w-10 sm:w-11'} h-10 sm:h-11 rounded-lg border ${info.zone} flex flex-col items-center justify-center text-xs sm:text-sm font-bold text-emerald-100 relative cursor-pointer`;
+          btn.innerHTML = `<span>${keyObj.label}</span>${keyObj.bump ? '<span class="w-3 h-0.5 bg-cyber-neon rounded-full mt-0.5"></span>' : ''}`;
+
+          if (interactiveHover) {
+            btn.addEventListener('mouseenter', () => {
+              SoundEngine.playKeyClick();
+              const readout = document.getElementById('home-finger-readout');
+              if (readout) {
+                readout.innerHTML = `KEY <span class="text-white">[${keyObj.label}]</span> → <span class="underline">${info.finger}</span>`;
+              }
+            });
+          }
+          rowEl.appendChild(btn);
+        });
+
+        wrapper.appendChild(rowEl);
+      });
+
+      container.appendChild(wrapper);
+    }
+
+    function normalizeCharToKeyCode(char) {
+      if (!char) return '';
+      const lower = char.toLowerCase();
+      const shiftMap = {
+        '~': '`', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
+        '^': '6', '&': '7', '*': '8', '(': '9', ')': '0', '_': '-',
+        '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'",
+        '<': ',', '>': '.', '?': '/'
+      };
+      return shiftMap[char] || lower;
+    }
+
+    function highlightTargetKey(containerId, targetChar) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.querySelectorAll('.keycap-target').forEach(el => el.classList.remove('keycap-target'));
+
+      if (!targetChar) return;
+      const code = normalizeCharToKeyCode(targetChar);
+      const targetEl = container.querySelector(`[data-key-code="${CSS.escape(code)}"]`);
+      if (targetEl) targetEl.classList.add('keycap-target');
+
+      // Also highlight opposite shift if uppercase or shifted punctuation
+      const needsShift = /[A-Z~!@#$%^&*()_+{}|:"<>?]/.test(targetChar);
+      if (needsShift) {
+        const info = FINGER_MAP[targetChar] || FINGER_MAP[code];
+        const isLeftHandKey = info && info.zone.endsWith('-l');
+        const shiftCode = isLeftHandKey ? 'shiftr' : 'shiftl';
+        const shiftEl = container.querySelector(`[data-key-code="${shiftCode}"]`);
+        if (shiftEl) shiftEl.classList.add('keycap-target');
+      }
+    }
+
+    /* =========================================================================
+       4. NAVIGATION & HERO TERMINAL ANIMATION
+       ========================================================================= */
+    let currentPage = 'home';
+
+    function navigateTo(pageId) {
+      if (pageId !== 'arcade' && ztypeState.running && !ztypeState.paused) togglePause();
+      currentPage = pageId;
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`page-${pageId}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border border-cyber-border bg-cyber-panel text-emerald-300 hover:border-cyber-neon hover:text-white transition flex items-center gap-1.5';
+      });
+      const activeNav = document.getElementById(`nav-${pageId}`);
+      if (activeNav) {
+        activeNav.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border border-cyber-neon bg-cyber-neon text-cyber-bg shadow-neon-sm transition flex items-center gap-1.5';
+      }
+
+      if (pageId === 'lessons') {
+        renderLesson();
+        focusLessonInput();
+      } else if (pageId === 'arcade') {
+        resizeZTypeCanvas();
+      } else if (pageId === 'shortcuts') {
+        renderShortcutChallenge();
+      }
+    }
+
+    // Hero live typing simulation
+    function startHeroDemo() {
+      const output = document.getElementById('hero-terminal-output');
+      const demo = document.getElementById('hero-typing-demo');
+      if (!output || !demo) return;
+
+      output.innerHTML = `
+        <div>[OK] Home Row Anchors: <span class="text-cyber-neon">ASDF JKL;</span></div>
+        <div>[OK] Z-Type Defense Grid: <span class="text-cyber-neon">ONLINE</span></div>
+        <div>[OK] Shortcut Dojo Engine: <span class="text-cyber-neon">ARMED</span></div>
+      `;
+
+      const phrases = [
+        'const speed = mastery * precision;',
+        'sudo hack --typing-velocity 120wpm',
+        'Ctrl+Shift+P -> Execute Command',
+        'Keep your eyes locked on the grid.'
+      ];
+      let pIdx = 0;
+      let cIdx = 0;
+      let deleting = false;
+
+      setInterval(() => {
+        const currentPhrase = phrases[pIdx];
+        if (!deleting) {
+          demo.textContent = currentPhrase.slice(0, cIdx + 1);
+          cIdx++;
+          if (cIdx === currentPhrase.length) {
+            deleting = true;
+          }
+        } else {
+          demo.textContent = currentPhrase.slice(0, cIdx - 1);
+          cIdx--;
+          if (cIdx === 0) {
+            deleting = false;
+            pIdx = (pIdx + 1) % phrases.length;
+          }
+        }
+      }, 95);
+    }
+
+    /* =========================================================================
+       5. LESSONS ACADEMY ENGINE
+       ========================================================================= */
+    const LESSONS = [
+      {
+        id: 1,
+        short: 'LVL 1: HOME ROW',
+        title: 'LEVEL 1: HOME ROW ANCHORS (ASDF JKL;)',
+        text: 'asdf jkl; fjdk slal fjfj dkdk slsl a;a; fall salad flask dads lads asks'
+      },
+      {
+        id: 2,
+        short: 'LVL 2: TOP ROW',
+        title: 'LEVEL 2: TOP ROW REACH (QWERTY UIOP)',
+        titleShort: 'Top Row',
+        text: 'we are quiet power users typing true poetry with proper posture and speed'
+      },
+      {
+        id: 3,
+        short: 'LVL 3: BOTTOM ROW',
+        title: 'LEVEL 3: BOTTOM ROW REACH (ZXCV BNM)',
+        text: 'zero cyber vectors maximize velocity by moving nimble fingers back home'
+      },
+      {
+        id: 4,
+        short: 'LVL 4: NUMBERS',
+        title: 'LEVEL 4: NUMERIC & SYMBOL MATRIX',
+        text: 'port 8080 connected at 99.8% uptime with 42 nodes and #1 priority status!'
+      },
+      {
+        id: 5,
+        short: 'LVL 5: CODE SYNTAX',
+        title: 'LEVEL 5: DEVELOPER CODE SYNTAX ({} () => ;)',
+        text: 'const pulse = (hz) => { return hz >= 60 ? "OPTIMAL" : "LOW"; };'
+      },
+      {
+        id: 6,
+        short: 'LVL 6: TURBO SPRINT',
+        title: 'LEVEL 6: NEURAL SPEED ENDURANCE SPRINT',
+        text: 'The quick brown fox jumps over the lazy dog while cybernetic typists shatter every speed barrier in the matrix.'
+      }
+    ];
+
+    let currentLessonIdx = 0;
+    let typedChars = [];
+    let lessonStartTime = null;
+    let lessonErrors = 0;
+    let lessonCombo = 0;
+    let lessonFinished = false;
+
+    function initLessonTabs() {
+      const tabsContainer = document.getElementById('lesson-tabs');
+      if (!tabsContainer) return;
+      tabsContainer.innerHTML = '';
+
+      LESSONS.forEach((lesson, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `lesson-tab-${idx}`;
+        btn.onclick = () => selectLesson(idx);
+        btn.className = 'px-3 py-2.5 rounded-xl border text-xs font-bold transition text-left truncate';
+        btn.textContent = lesson.short;
+        tabsContainer.appendChild(btn);
+      });
+    }
+
+    function selectLesson(idx) {
+      currentLessonIdx = idx;
+      resetCurrentLesson();
+    }
+
+    function resetCurrentLesson() {
+      typedChars = [];
+      lessonStartTime = null;
+      lessonErrors = 0;
+      lessonCombo = 0;
+      lessonFinished = false;
+      document.getElementById('lesson-complete-banner').classList.add('hidden');
+      document.getElementById('lesson-hidden-input').value = '';
+      renderLesson();
+      focusLessonInput();
+    }
+
+    function nextLesson() {
+      currentLessonIdx = (currentLessonIdx + 1) % LESSONS.length;
+      resetCurrentLesson();
+    }
+
+    function focusLessonInput() {
+      const inp = document.getElementById('lesson-hidden-input');
+      if (inp) inp.focus();
+    }
+
+    function renderLesson() {
+      const lesson = LESSONS[currentLessonIdx];
+
+      // Update active tab styling
+      LESSONS.forEach((_, idx) => {
+        const tab = document.getElementById(`lesson-tab-${idx}`);
+        if (!tab) return;
+        if (idx === currentLessonIdx) {
+          tab.className = 'px-3 py-2.5 rounded-xl border border-cyber-neon bg-cyber-neon text-cyber-bg text-xs font-extrabold transition text-left truncate shadow-neon-sm';
+        } else {
+          tab.className = 'px-3 py-2.5 rounded-xl border border-cyber-border bg-cyber-bg text-emerald-300 hover:border-cyber-neon text-xs font-bold transition text-left truncate';
+        }
+      });
+
+      document.getElementById('lesson-title-badge').textContent = lesson.title;
+
+      const display = document.getElementById('lesson-text-display');
+      const targetStr = lesson.text;
+      let html = '';
+
+      for (let i = 0; i < targetStr.length; i++) {
+        const expected = targetStr[i];
+        const safeChar = expected === ' ' ? '&nbsp;' : escapeHtml(expected);
+
+        if (i < typedChars.length) {
+          if (typedChars[i] === expected) {
+            html += `<span class="char-correct">${safeChar}</span>`;
+          } else {
+            html += `<span class="char-error">${safeChar}</span>`;
+          }
+        } else if (i === typedChars.length && !lessonFinished) {
+          html += `<span class="char-current">${safeChar}</span>`;
+        } else {
+          html += `<span class="text-emerald-100/45">${safeChar}</span>`;
+        }
+      }
+      display.innerHTML = html;
+
+      // Update Next Required Finger Badge & Virtual Keyboard Highlight
+      const nextChar = targetStr[typedChars.length];
+      const fingerBadge = document.getElementById('lesson-target-finger-badge');
+      if (nextChar && !lessonFinished) {
+        const keyCode = normalizeCharToKeyCode(nextChar);
+        const info = FINGER_MAP[nextChar] || FINGER_MAP[keyCode] || { finger: 'ANY FINGER' };
+        const label = nextChar === ' ' ? 'SPACEBAR' : nextChar;
+        fingerBadge.textContent = `${info.finger} → [${label}]`;
+        highlightTargetKey('lesson-virtual-keyboard', nextChar);
+      } else {
+        fingerBadge.textContent = 'COMPLETE!';
+        highlightTargetKey('lesson-virtual-keyboard', null);
+      }
+
+      updateLessonTelemetry();
+    }
+
+    function updateLessonTelemetry() {
+      const lesson = LESSONS[currentLessonIdx];
+      const totalLen = lesson.text.length;
+      const currentLen = typedChars.length;
+
+      // Calculate WPM
+      let wpm = 0;
+      if (lessonStartTime && currentLen > 0) {
+        const elapsedMinutes = Math.max((Date.now() - lessonStartTime) / 60000, 0.01);
+        const correctCount = typedChars.filter((c, i) => c === lesson.text[i]).length;
+        wpm = Math.round((correctCount / 5) / elapsedMinutes);
+      }
+
+      // Calculate Accuracy
+      const totalAttempts = currentLen + lessonErrors;
+      const acc = totalAttempts > 0
+        ? Math.max(0, Math.round(((totalAttempts - lessonErrors) / totalAttempts) * 100))
+        : 100;
+
+      const progress = Math.round((currentLen / totalLen) * 100);
+
+      document.getElementById('lesson-wpm').textContent = wpm;
+      document.getElementById('lesson-acc').textContent = acc;
+      document.getElementById('lesson-combo').textContent = lessonCombo;
+      document.getElementById('lesson-progress').textContent = progress;
+
+      return { wpm, acc };
+    }
+
+    function handleLessonKey(key) {
+      if (lessonFinished) return;
+      const lesson = LESSONS[currentLessonIdx];
+
+      if (key === 'Backspace') {
+        if (typedChars.length > 0) {
+          typedChars.pop();
+          SoundEngine.playKeyClick();
+          renderLesson();
+        }
+        return;
+      }
+
+      if (key.length !== 1) return;
+
+      if (!lessonStartTime) lessonStartTime = Date.now();
+
+      const expected = lesson.text[typedChars.length];
+      typedChars.push(key);
+
+      if (key === expected) {
+        lessonCombo++;
+        SoundEngine.playKeyClick();
+      } else {
+        lessonErrors++;
+        lessonCombo = 0;
+        SoundEngine.playError();
+      }
+
+      if (typedChars.length >= lesson.text.length) {
+        lessonFinished = true;
+        SoundEngine.playSuccess();
+        const { wpm, acc } = updateLessonTelemetry();
+
+        // Save to global stats
+        if (wpm > playerStats.peakWpm) playerStats.peakWpm = wpm;
+        playerStats.totalAccuracySum += acc;
+        playerStats.sessionsCompleted += 1;
+        playerStats.xp += 150 + wpm;
+        saveStats();
+
+        document.getElementById('lesson-summary-text').textContent =
+          `Speed: ${wpm} WPM  |  Precision: ${acc}%  |  Max Streak: ${lessonCombo}x`;
+        document.getElementById('lesson-complete-banner').classList.remove('hidden');
+      }
+
+      renderLesson();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    /* =========================================================================
+       6. Z-TYPE ARCADE SPACE SHOOTER ENGINE (HTML5 CANVAS)
+       ========================================================================= */
+    const ZTYPE_WORDS = [
+      'bit', 'key', 'cpu', 'ram', 'bug', 'app', 'api', 'dev', 'log', 'net',
+      'byte', 'node', 'code', 'grid', 'hack', 'neon', 'sync', 'ping', 'root', 'bash',
+      'array', 'logic', 'cyber', 'pulse', 'laser', 'stack', 'queue', 'token', 'proxy',
+      'matrix', 'binary', 'vector', 'syntax', 'cipher', 'kernel', 'socket', 'module',
+      'server', 'stream', 'packet', 'daemon', 'script', 'buffer', 'system', 'crypto',
+      'quantum', 'network', 'compile', 'execute', 'payload', 'firewall', 'terminal',
+      'protocol', 'algorithm', 'bandwidth', 'encryption', 'mainframe', 'overdrive'
+    ];
+    // Enemy types: speed factor, colour, radius
+    const ZT = {
+      normal: { sp: 1, col: '#10b981', r: 14 },
+      scout: { sp: 1.7, col: '#22d3ee', r: 11 },
+      tank: { sp: 0.55, col: '#f59e0b', r: 18 },
+      split: { sp: 0.9, col: '#a78bfa', r: 14 },
+      power: { sp: 0.8, col: '#e879f9', r: 14 },
+      boss: { sp: 0.4, col: '#ef4444', r: 28 }
+    };
+    const POWER_ICON = { slow: '⏳', shield: '🛡', life: '❤' };
+    const ZT_TOP_KEY = 'neontype_ztype_top5';
+
+    const ztypeState = {
+      running: false, paused: false, hard: false,
+      canvas: null, ctx: null, width: 800, height: 540,
+      enemies: [], lasers: [], particles: [], stars: [],
+      lockedEnemyId: null, score: 0, wave: 1, lives: 3, empCharge: 0,
+      spawnTimer: 0, spawnInterval: 2000, enemiesSpawnedInWave: 0, enemiesPerWave: 6,
+      totalKeystrokes: 0, correctKeystrokes: 0, lastTime: 0, animId: null,
+      combo: 0, bestCombo: 0, shake: 0, slowT: 0, shield: 0, banner: null,
+      shipAngle: 0, miss: {}
+    };
+
+    function initZTypeCanvas() {
+      ztypeState.canvas = document.getElementById('ztype-canvas');
+      ztypeState.ctx = ztypeState.canvas.getContext('2d');
+      resizeZTypeCanvas();
+      window.addEventListener('resize', resizeZTypeCanvas);
+      window.addEventListener('blur', () => { if (ztypeState.running && !ztypeState.paused) togglePause(); });
+
+      // Mobile input box (was previously not wired to anything)
+      const mi = document.getElementById('arcade-mobile-input');
+      if (mi) mi.addEventListener('input', () => { [...mi.value].forEach(handleZTypeInput); mi.value = ''; });
+
+      // Difficulty toggle + top-5 table, injected into the start overlay
+      const overlay = document.getElementById('arcade-overlay');
+      const launch = overlay.querySelector('button[onclick="startZTypeGame()"]');
+      const btn = document.createElement('button');
+      btn.className = 'mb-4 px-4 py-2 rounded-lg border border-cyber-border text-xs font-bold text-emerald-200 hover:border-cyber-neon transition';
+      const label = () => { btn.textContent = ztypeState.hard ? 'DIFFICULTY: HARD (faster, 2 lives, 1.5x score)' : 'DIFFICULTY: NORMAL'; };
+      btn.onclick = () => { ztypeState.hard = !ztypeState.hard; label(); };
+      label();
+      launch.before(btn);
+      const top = document.createElement('div');
+      top.id = 'arcade-top5';
+      top.className = 'mt-4 text-center';
+      launch.after(top);
+      renderTop5();
+    }
+
+    function resizeZTypeCanvas() {
+      const container = document.getElementById('ztype-container');
+      if (!container || !ztypeState.canvas) return;
+      ztypeState.width = container.clientWidth;
+      ztypeState.height = container.clientHeight;
+      ztypeState.canvas.width = ztypeState.width;
+      ztypeState.canvas.height = ztypeState.height;
+    }
+
+    function waveInterval() {
+      return Math.max(950, 2000 - 140 * (ztypeState.wave - 1)) * (ztypeState.hard ? 0.8 : 1);
+    }
+
+    function announceWave() {
+      const z = ztypeState;
+      z.banner = { text: z.wave % 5 === 0 ? `WAVE ${z.wave} · BOSS` : `WAVE ${z.wave}`, t: 2 };
+      z.spawnTimer = -1500;
+      z.enemiesPerWave = z.wave % 5 === 0 ? 1 : 4 + 2 * Math.min(z.wave, 12);
+      z.spawnInterval = waveInterval();
+    }
+
+    function startZTypeGame() {
+      SoundEngine.init();
+      SoundEngine.playSuccess();
+      resizeZTypeCanvas();
+      const z = ztypeState;
+      Object.assign(z, {
+        running: true, paused: false, enemies: [], lasers: [], particles: [], lockedEnemyId: null,
+        score: 0, wave: 1, lives: z.hard ? 2 : 3, empCharge: 0, enemiesSpawnedInWave: 0,
+        totalKeystrokes: 0, correctKeystrokes: 0, combo: 0, bestCombo: 0, shake: 0, slowT: 0,
+        shield: 0, shipAngle: 0, miss: {}, lastTime: performance.now()
+      });
+      z.stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * z.width, y: Math.random() * z.height,
+        speed: 15 + Math.random() * 45, size: Math.random() * 2 + 0.5
+      }));
+      announceWave();
+      document.getElementById('arcade-overlay').classList.add('hidden');
+      updateArcadeHUD();
+      if (z.animId) cancelAnimationFrame(z.animId);
+      z.animId = requestAnimationFrame(ztypeLoop);
+    }
+
+    function togglePause() {
+      const z = ztypeState;
+      if (!z.running) return;
+      z.paused = !z.paused;
+      if (z.paused) {
+        const c = z.ctx;
+        c.fillStyle = 'rgba(4, 13, 7, 0.7)';
+        c.fillRect(0, 0, z.width, z.height);
+        c.fillStyle = '#39ff14';
+        c.font = 'bold 28px "JetBrains Mono", monospace';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('PAUSED', z.width / 2, z.height / 2 - 14);
+        c.font = '14px "JetBrains Mono", monospace';
+        c.fillText('press ESC to resume', z.width / 2, z.height / 2 + 20);
+      } else {
+        z.lastTime = performance.now();
+        z.animId = requestAnimationFrame(ztypeLoop);
+      }
+    }
+
+    function getMult() { return Math.min(4, 1 + Math.floor(ztypeState.combo / 10) * 0.5); }
+
+    function pickWord(min, max) {
+      const z = ztypeState;
+      const used = new Set(z.enemies.map(e => e.remaining[0]));
+      let pool = ZTYPE_WORDS.filter(w => w.length >= min && w.length <= max);
+      if (!pool.length) pool = ZTYPE_WORDS;
+      const fresh = pool.filter(w => !used.has(w[0]));
+      if (fresh.length) pool = fresh;
+      // Bias towards the key the player misses most
+      const weak = Object.keys(z.miss).sort((a, b) => z.miss[b] - z.miss[a])[0];
+      if (weak && Math.random() < 0.4) {
+        const w = pool.filter(x => x.includes(weak));
+        if (w.length) pool = w;
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function makeEnemy(type, word, x, y, extra) {
+      const t = ZT[type], z = ztypeState;
+      const speed = (26 + z.wave * 7 + Math.random() * 14) * t.sp * (z.hard ? 1.3 : 1);
+      return Object.assign({ id: Math.random().toString(36).slice(2), x, y, word, remaining: word, type, speed, r: t.r, col: t.col }, extra);
+    }
+
+    function spawnZTypeEnemy() {
+      const z = ztypeState, w = z.wave, r = Math.random();
+      const x = 85 + Math.random() * Math.max(100, z.width - 170);
+      let e;
+      if (w % 5 === 0) {
+        const q = Array.from({ length: 2 + Math.floor(w / 5) }, () => pickWord(8, 11));
+        e = makeEnemy('boss', q.shift(), z.width / 2, -40, { queue: q });
+      } else if (w >= 2 && r < 0.08) {
+        e = makeEnemy('power', pickWord(3, 5), x, -25, { kind: ['slow', 'shield', 'life'][Math.floor(Math.random() * 3)] });
+      } else if (w >= 2 && r < 0.2) {
+        e = makeEnemy('split', pickWord(5, 6), x, -25);
+      } else if (w >= 3 && r < 0.32) {
+        e = makeEnemy('tank', pickWord(7, 11), x, -25);
+      } else if (r < (w >= 2 ? 0.5 : 0.3)) {
+        e = makeEnemy('scout', pickWord(3, 4), x, -25);
+      } else {
+        e = makeEnemy('normal', pickWord(w === 1 ? 3 : 4, Math.min(4 + w * 2, 11)), x, -25);
+      }
+      z.enemies.push(e);
+      z.enemiesSpawnedInWave++;
+    }
+
+    function applyPower(kind) {
+      const z = ztypeState;
+      if (kind === 'slow') z.slowT = 6;
+      else if (kind === 'shield') z.shield = 1;
+      else z.lives = Math.min(5, z.lives + 1);
+      z.banner = { text: kind === 'slow' ? 'SLOW-MO' : kind === 'shield' ? 'SHIELD UP' : '+1 LIFE', t: 1.2 };
+    }
+
+    function killEnemy(e, byEmp) {
+      const z = ztypeState;
+      const pts = (e.type === 'boss' ? 150 : e.word.length * 20) * z.wave * getMult() * (z.hard ? 1.5 : 1) * (byEmp ? 0.5 : 1);
+      z.score += Math.round(pts);
+      createExplosionParticles(e.x, e.y, e.col, e.type === 'boss' ? 80 : 30);
+      z.shake = Math.max(z.shake, e.type === 'boss' ? 14 : 4);
+      if (!byEmp) z.empCharge = Math.min(100, z.empCharge + (e.type === 'boss' ? 40 : 14));
+      if (e.type === 'power') applyPower(e.kind);
+      z.enemies = z.enemies.filter(x => x.id !== e.id);
+      if (z.lockedEnemyId === e.id) z.lockedEnemyId = null;
+      if (e.type === 'split' && !byEmp) {
+        [-32, 32].forEach(dx => z.enemies.push(makeEnemy('scout', pickWord(3, 4), e.x + dx, e.y, {})));
+      }
+    }
+
+    function triggerEMPBlast() {
+      const z = ztypeState;
+      if (z.empCharge < 100) return;
+      z.empCharge = 0;
+      z.shake = 12;
+      SoundEngine.playExplosion();
+      z.enemies.slice().forEach(e => {
+        if (e.type === 'boss' && e.queue.length) {
+          e.word = e.queue.shift();
+          e.remaining = e.word;
+          createExplosionParticles(e.x, e.y, e.col, 40);
+        } else killEnemy(e, true);
+      });
+      updateArcadeHUD();
+    }
+
+    function handleZTypeInput(char) {
+      const z = ztypeState;
+      if (!z.running || z.paused) return;
+      const key = char.toLowerCase();
+      if (!/^[a-z]$/.test(key)) return;
+      z.totalKeystrokes++;
+
+      let target = z.enemies.find(e => e.id === z.lockedEnemyId);
+      if (!target) {
+        const c = z.enemies.filter(e => e.remaining.startsWith(key)).sort((a, b) => b.y - a.y);
+        if (c.length) { target = c[0]; z.lockedEnemyId = target.id; }
+      }
+
+      if (target && target.remaining.startsWith(key)) {
+        z.correctKeystrokes++;
+        z.combo++;
+        z.bestCombo = Math.max(z.bestCombo, z.combo);
+        target.remaining = target.remaining.slice(1);
+        target.y -= target.type === 'boss' ? 2 : 7;
+        SoundEngine.playLaser();
+        z.lasers.push({ x1: z.width / 2, y1: z.height - 42, x2: target.x, y2: target.y, life: 1.0 });
+        createExplosionParticles(target.x, target.y, '#00ff66', 6);
+
+        if (!target.remaining.length) {
+          if (target.type === 'boss' && target.queue.length) {
+            z.score += Math.round(target.word.length * 10 * z.wave);
+            target.word = target.queue.shift();
+            target.remaining = target.word;
+            z.shake = 8;
+            SoundEngine.playExplosion();
+            createExplosionParticles(target.x, target.y, target.col, 40);
+          } else {
+            SoundEngine.playExplosion();
+            killEnemy(target, false);
+          }
+        }
+        updateArcadeHUD();
+      } else {
+        z.combo = 0;
+        if (target) z.miss[target.remaining[0]] = (z.miss[target.remaining[0]] || 0) + 1;
+        SoundEngine.playError();
+      }
+    }
+
+    function createExplosionParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 40 + Math.random() * 170;
+        ztypeState.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1.0, color });
+      }
+    }
+
+    function updateArcadeHUD() {
+      document.getElementById('arcade-wave').textContent = ztypeState.wave;
+      document.getElementById('arcade-score').textContent = ztypeState.score;
+      document.getElementById('arcade-lives').textContent = '♥'.repeat(Math.max(0, ztypeState.lives)) || 'DEAD';
+      const empBar = document.getElementById('arcade-emp-bar');
+      empBar.style.width = `${ztypeState.empCharge}%`;
+      empBar.classList.toggle('animate-pulse', ztypeState.empCharge >= 100);
+    }
+
+    function loadTop5() {
+      try { return JSON.parse(localStorage.getItem(ZT_TOP_KEY)) || []; } catch (e) { return []; }
+    }
+
+    function renderTop5() {
+      const el = document.getElementById('arcade-top5');
+      if (!el) return;
+      const t = loadTop5();
+      el.innerHTML = t.length
+        ? '<div class="text-xs font-bold text-amber-400 mb-1">TOP 5</div>' +
+          t.map((r, i) => `<div class="text-xs text-emerald-200/80">${i + 1}. ${r.score} · wave ${r.wave}${r.hard ? ' · HARD' : ''}</div>`).join('')
+        : '';
+    }
+
+    function saveTop5() {
+      const z = ztypeState;
+      if (z.score <= 0) return;
+      const t = loadTop5();
+      t.push({ score: z.score, wave: z.wave, hard: z.hard });
+      t.sort((a, b) => b.score - a.score);
+      try { localStorage.setItem(ZT_TOP_KEY, JSON.stringify(t.slice(0, 5))); } catch (e) { /* storage unavailable */ }
+      renderTop5();
+    }
+
+    function endZTypeGame() {
+      ztypeState.running = false;
+      ztypeState.paused = false;
+      SoundEngine.playError();
+
+      const acc = ztypeState.totalKeystrokes > 0
+        ? Math.round((ztypeState.correctKeystrokes / ztypeState.totalKeystrokes) * 100)
+        : 100;
+
+      if (ztypeState.score > playerStats.ztypeHighScore) playerStats.ztypeHighScore = ztypeState.score;
+      playerStats.xp += Math.round(ztypeState.score / 10);
+      saveStats();
+      saveTop5();
+
+      document.getElementById('arcade-overlay-badge').textContent = 'MAINFRAME BREACHED';
+      document.getElementById('arcade-overlay-title').innerHTML = 'MISSION <span class="text-rose-500">FAILED</span>';
+      document.getElementById('arcade-overlay-desc').textContent = `Hostile drones penetrated the perimeter. Best combo: ${ztypeState.bestCombo}. Re-calibrate your fingers and re-deploy.`;
+      document.getElementById('arcade-end-score').textContent = ztypeState.score;
+      document.getElementById('arcade-end-wave').textContent = ztypeState.wave;
+      document.getElementById('arcade-end-acc').textContent = `${acc}%`;
+      document.getElementById('arcade-final-stats').classList.remove('hidden');
+      document.getElementById('arcade-overlay').classList.remove('hidden');
+    }
+
+    function ztypeLoop(now) {
+      const z = ztypeState;
+      if (!z.running || z.paused) return;
+      const dt = Math.min((now - z.lastTime) / 1000, 0.1);
+      z.lastTime = now;
+      const sdt = dt * (z.slowT > 0 ? 0.45 : 1); // slow-mo affects enemies and spawns only
+      z.slowT = Math.max(0, z.slowT - dt);
+      z.shake = Math.max(0, z.shake - dt * 30);
+      if (z.banner) { z.banner.t -= dt; if (z.banner.t <= 0) z.banner = null; }
+
+      const ctx = z.ctx, w = z.width, h = z.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#040d07';
+      ctx.fillRect(0, 0, w, h);
+      if (z.shake > 0) ctx.translate((Math.random() - 0.5) * z.shake, (Math.random() - 0.5) * z.shake);
+
+      // Cyber grid
+      ctx.strokeStyle = z.slowT > 0 ? 'rgba(232, 121, 249, 0.09)' : 'rgba(0, 255, 102, 0.05)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+      // Stars
+      ctx.fillStyle = '#00ff66';
+      z.stars.forEach(s => {
+        s.y += s.speed * dt;
+        if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+      });
+      ctx.globalAlpha = 1;
+
+      // Spawning & wave progression
+      if (z.enemiesSpawnedInWave < z.enemiesPerWave) {
+        z.spawnTimer += sdt * 1000;
+        if (z.spawnTimer >= z.spawnInterval) { z.spawnTimer = 0; spawnZTypeEnemy(); }
+      } else if (z.enemies.length === 0) {
+        z.wave++;
+        z.enemiesSpawnedInWave = 0;
+        announceWave();
+        SoundEngine.playSuccess();
+        updateArcadeHUD();
+      }
+
+      // Player ship (turns toward the locked target)
+      const shipX = w / 2, shipY = h - 36;
+      const locked = z.enemies.find(e => e.id === z.lockedEnemyId);
+      const want = locked ? Math.atan2(locked.x - shipX, shipY - locked.y) : 0;
+      z.shipAngle += (Math.max(-1, Math.min(1, want)) - z.shipAngle) * Math.min(1, dt * 10);
+      ctx.save();
+      ctx.translate(shipX, shipY);
+      ctx.rotate(z.shipAngle);
+      ctx.shadowColor = '#00ff66';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#00ff66';
+      ctx.beginPath();
+      ctx.moveTo(0, -20); ctx.lineTo(18, 14); ctx.lineTo(0, 7); ctx.lineTo(-18, 14);
+      ctx.closePath();
+      ctx.fill();
+      if (z.shield > 0) {
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+
+      if (z.empCharge >= 100) {
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#ffb700';
+        ctx.textAlign = 'center';
+        ctx.fillText('[PRESS SPACEBAR FOR EMP BLAST]', shipX, h - 8);
+      }
+
+      // Lasers
+      z.lasers.forEach(l => {
+        l.life -= dt * 6;
+        ctx.save();
+        ctx.strokeStyle = `rgba(57, 255, 20, ${Math.max(0, l.life)})`;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#39ff14';
+        ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+        ctx.restore();
+      });
+      z.lasers = z.lasers.filter(l => l.life > 0);
+
+      // Enemies
+      for (let i = z.enemies.length - 1; i >= 0; i--) {
+        const e = z.enemies[i];
+        e.x += ((shipX - e.x) * 0.12) * sdt;
+        e.y += e.speed * sdt;
+        const isLocked = e.id === z.lockedEnemyId;
+
+        // Trail
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = e.col;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r); ctx.lineTo(e.x, e.y - e.r - 24); ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Body
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.shadowColor = isLocked ? '#39ff14' : e.col;
+        ctx.shadowBlur = isLocked ? 18 : 10;
+        ctx.strokeStyle = isLocked ? '#39ff14' : e.col;
+        ctx.fillStyle = '#08170e';
+        ctx.lineWidth = isLocked ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -e.r); ctx.lineTo(e.r, 0); ctx.lineTo(0, e.r); ctx.lineTo(-e.r, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (e.type === 'power') {
+          ctx.shadowBlur = 0;
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(POWER_ICON[e.kind], 0, 1);
+        }
+        ctx.restore();
+
+        // Word pill
+        ctx.font = 'bold 14px "JetBrains Mono", monospace';
+        const boxW = ctx.measureText(e.remaining).width + 18, boxH = 24;
+        const boxX = e.x - boxW / 2, boxY = e.y + e.r + 4;
+        ctx.fillStyle = isLocked ? 'rgba(0, 255, 102, 0.22)' : 'rgba(8, 23, 14, 0.92)';
+        ctx.strokeStyle = isLocked ? '#39ff14' : e.col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 6); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isLocked ? '#39ff14' : '#ecfdf5';
+        ctx.fillText(e.remaining, e.x, boxY + boxH / 2);
+        if (e.type === 'boss') {
+          ctx.font = '11px "JetBrains Mono", monospace';
+          ctx.fillStyle = e.col;
+          ctx.fillText(`SHIELD LAYERS: ${e.queue.length}`, e.x, boxY + boxH + 12);
+        }
+
+        // Breach
+        if (e.y >= shipY - 12) {
+          SoundEngine.playExplosion();
+          createExplosionParticles(e.x, e.y, '#ff2a55', 28);
+          if (z.lockedEnemyId === e.id) z.lockedEnemyId = null;
+          z.enemies.splice(i, 1);
+          if (e.type !== 'power') {
+            z.combo = 0;
+            z.shake = 10;
+            if (z.shield > 0) z.shield = 0;
+            else z.lives -= e.type === 'boss' ? 2 : 1;
+          }
+          updateArcadeHUD();
+          if (z.lives <= 0) { endZTypeGame(); return; }
+        }
+      }
+
+      // Particles
+      z.particles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.2;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 3.5, 3.5);
+      });
+      ctx.globalAlpha = 1;
+      z.particles = z.particles.filter(p => p.life > 0);
+
+      // Canvas HUD: combo, status, wave banner
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
+      if (z.combo >= 5) {
+        ctx.fillStyle = '#ffb700';
+        ctx.fillText(`COMBO x${getMult().toFixed(1)}  (${z.combo})`, 12, 10);
+      }
+      ctx.textAlign = 'right';
+      const status = [z.slowT > 0 ? `SLOW ${Math.ceil(z.slowT)}s` : '', z.shield > 0 ? 'SHIELD' : ''].filter(Boolean).join('  ');
+      if (status) { ctx.fillStyle = '#22d3ee'; ctx.fillText(status, w - 12, 10); }
+      if (z.banner) {
+        ctx.globalAlpha = Math.min(1, z.banner.t);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 34px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#39ff14';
+        ctx.shadowColor = '#39ff14';
+        ctx.shadowBlur = 20;
+        ctx.fillText(z.banner.text, w / 2, h / 2 - 50);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+
+      z.animId = requestAnimationFrame(ztypeLoop);
+    }
+
+    /* =========================================================================
+       7. SHORTCUT DOJO ENGINE (OS-SPECIFIC INTERACTIVE TRAINER)
+       ========================================================================= */
+    const SHORTCUTS_DATA = [
+      {
+        id: 'save',
+        category: 'Text Editing',
+        title: 'Save Current File',
+        desc: 'Commit changes to disk immediately.',
+        win: { keys: ['Ctrl', 'S'], ctrl: true, shift: false, alt: false, key: 's' },
+        mac: { keys: ['⌘ Cmd', 'S'], meta: true, shift: false, alt: false, key: 's' }
+      },
+      {
+        id: 'undo',
+        category: 'Text Editing',
+        title: 'Undo Last Action',
+        desc: 'Revert your most recent edit cleanly.',
+        win: { keys: ['Ctrl', 'Z'], ctrl: true, shift: false, alt: false, key: 'z' },
+        mac: { keys: ['⌘ Cmd', 'Z'], meta: true, shift: false, alt: false, key: 'z' }
+      },
+      {
+        id: 'select-all',
+        category: 'Text Editing',
+        title: 'Select Entire Document',
+        desc: 'Highlight all text or items in the active viewport.',
+        win: { keys: ['Ctrl', 'A'], ctrl: true, shift: false, alt: false, key: 'a' },
+        mac: { keys: ['⌘ Cmd', 'A'], meta: true, shift: false, alt: false, key: 'a' }
+      },
+      {
+        id: 'find',
+        category: 'Text Editing',
+        title: 'Find in Document',
+        desc: 'Open the instant search bar to locate keywords.',
+        win: { keys: ['Ctrl', 'F'], ctrl: true, shift: false, alt: false, key: 'f' },
+        mac: { keys: ['⌘ Cmd', 'F'], meta: true, shift: false, alt: false, key: 'f' }
+      },
+      {
+        id: 'cmd-palette',
+        category: 'Developer / IDE',
+        title: 'Open Command Palette',
+        desc: 'Access any editor command without touching the mouse.',
+        win: { keys: ['Ctrl', 'Shift', 'P'], ctrl: true, shift: true, alt: false, key: 'p' },
+        mac: { keys: ['⌘ Cmd', 'Shift', 'P'], meta: true, shift: true, alt: false, key: 'p' }
+      },
+      {
+        id: 'toggle-comment',
+        category: 'Developer / IDE',
+        title: 'Toggle Line Comment',
+        desc: 'Comment or uncomment selected code lines rapidly.',
+        win: { keys: ['Ctrl', '/'], ctrl: true, shift: false, alt: false, key: '/' },
+        mac: { keys: ['⌘ Cmd', '/'], meta: true, shift: false, alt: false, key: '/' }
+      },
+      {
+        id: 'multi-cursor',
+        category: 'Developer / IDE',
+        title: 'Select Next Occurrence',
+        desc: 'Spawn an extra cursor on the next matching variable name.',
+        win: { keys: ['Ctrl', 'D'], ctrl: true, shift: false, alt: false, key: 'd' },
+        mac: { keys: ['⌘ Cmd', 'D'], meta: true, shift: false, alt: false, key: 'd' }
+      },
+      {
+        id: 'new-tab',
+        category: 'Browser Power-User',
+        title: 'Open New Browser Tab',
+        desc: 'Launch a fresh browser tab instantaneously.',
+        win: { keys: ['Ctrl', 'T'], ctrl: true, shift: false, alt: false, key: 't' },
+        mac: { keys: ['⌘ Cmd', 'T'], meta: true, shift: false, alt: false, key: 't' }
+      },
+      {
+        id: 'reopen-tab',
+        category: 'Browser Power-User',
+        title: 'Reopen Closed Tab',
+        desc: 'Resurrect the tab you just closed by mistake.',
+        win: { keys: ['Ctrl', 'Shift', 'T'], ctrl: true, shift: true, alt: false, key: 't' },
+        mac: { keys: ['⌘ Cmd', 'Shift', 'T'], meta: true, shift: true, alt: false, key: 't' }
+      },
+      {
+        id: 'focus-url',
+        category: 'Browser Power-User',
+        title: 'Jump to Address Bar',
+        desc: 'Focus the browser URL bar to type a destination or search.',
+        win: { keys: ['Ctrl', 'L'], ctrl: true, shift: false, alt: false, key: 'l' },
+        mac: { keys: ['⌘ Cmd', 'L'], meta: true, shift: false, alt: false, key: 'l' }
+      }
+    ];
+
+    let shortcutOS = 'win';
+    let shortcutCategory = 'ALL';
+    let currentShortcutIdx = 0;
+    const masteredShortcutIds = new Set();
+
+    function initShortcutDojo() {
+      const categories = ['ALL', 'Text Editing', 'Developer / IDE', 'Browser Power-User'];
+      const tabContainer = document.getElementById('shortcut-category-tabs');
+      tabContainer.innerHTML = '';
+
+      categories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.dataset.cat = cat;
+        btn.onclick = () => {
+          shortcutCategory = cat;
+          currentShortcutIdx = 0;
+          renderShortcutDojoTabs();
+          renderShortcutChallenge();
+        };
+        btn.className = 'shortcut-cat-btn px-3.5 py-2 rounded-xl border text-xs font-bold transition';
+        btn.textContent = cat.toUpperCase();
+        tabContainer.appendChild(btn);
+      });
+
+      renderShortcutDojoTabs();
+      renderShortcutChallenge();
+    }
+
+    function setShortcutOS(os) {
+      shortcutOS = os;
+      const winBtn = document.getElementById('os-btn-win');
+      const macBtn = document.getElementById('os-btn-mac');
+
+      if (os === 'win') {
+        winBtn.className = 'px-4 py-2 rounded-lg text-xs font-extrabold transition bg-cyber-neon text-cyber-bg shadow-neon-sm';
+        macBtn.className = 'px-4 py-2 rounded-lg text-xs font-extrabold transition text-emerald-300 hover:text-white';
+      } else {
+        macBtn.className = 'px-4 py-2 rounded-lg text-xs font-extrabold transition bg-cyber-neon text-cyber-bg shadow-neon-sm';
+        winBtn.className = 'px-4 py-2 rounded-lg text-xs font-extrabold transition text-emerald-300 hover:text-white';
+      }
+
+      renderShortcutChallenge();
+    }
+
+    function getFilteredShortcuts() {
+      if (shortcutCategory === 'ALL') return SHORTCUTS_DATA;
+      return SHORTCUTS_DATA.filter(s => s.category === shortcutCategory);
+    }
+
+    function renderShortcutDojoTabs() {
+      document.querySelectorAll('.shortcut-cat-btn').forEach(btn => {
+        if (btn.dataset.cat === shortcutCategory) {
+          btn.className = 'shortcut-cat-btn px-3.5 py-2 rounded-xl border border-cyber-neon bg-cyber-neon text-cyber-bg text-xs font-extrabold transition shadow-neon-sm';
+        } else {
+          btn.className = 'shortcut-cat-btn px-3.5 py-2 rounded-xl border border-cyber-border bg-cyber-panel text-emerald-300 hover:border-cyber-neon text-xs font-bold transition';
+        }
+      });
+    }
+
+    function renderShortcutChallenge() {
+      const list = getFilteredShortcuts();
+      if (currentShortcutIdx >= list.length) currentShortcutIdx = 0;
+      const item = list[currentShortcutIdx];
+      const spec = item[shortcutOS];
+
+      document.getElementById('shortcut-category-label').textContent = item.category;
+      document.getElementById('shortcut-mastered-count').textContent = masteredShortcutIds.size;
+      document.getElementById('shortcut-total-count').textContent = SHORTCUTS_DATA.length;
+      document.getElementById('shortcut-prompt-title').textContent = item.title;
+      document.getElementById('shortcut-prompt-desc').textContent = item.desc;
+      document.getElementById('shortcut-feedback-msg').innerHTML =
+        `<span class="text-emerald-300/80">Press <strong class="text-cyber-neon">${spec.keys.join(' + ')}</strong> on your keyboard</span>`;
+
+      // Render large tactile keycaps
+      const keycapsEl = document.getElementById('shortcut-keycaps-display');
+      keycapsEl.innerHTML = spec.keys.map((k, idx) => `
+        ${idx > 0 ? '<span class="text-cyber-neon font-black text-xl">+</span>' : ''}
+        <div onclick="simulateShortcutSuccess()" title="Click to trigger"
+          class="cursor-pointer px-5 py-3.5 rounded-xl bg-cyber-panel border-2 border-cyber-neon text-white font-display font-bold text-base sm:text-lg shadow-neon-sm hover:bg-cyber-neon hover:text-cyber-bg transition">
+          ${k}
+        </div>
+      `).join('');
+
+      // Render Cheat Sheet Grid
+      document.getElementById('cheatsheet-os-label').textContent = shortcutOS === 'win' ? 'WINDOWS / LINUX' : 'macOS';
+      const grid = document.getElementById('shortcut-cheatsheet-grid');
+      grid.innerHTML = SHORTCUTS_DATA.map(sc => {
+        const s = sc[shortcutOS];
+        const isDone = masteredShortcutIds.has(sc.id);
+        return `
+          <div class="p-3.5 rounded-xl bg-cyber-bg border ${isDone ? 'border-cyber-neon' : 'border-cyber-border'} flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                ${isDone ? '<span class="text-cyber-neon">✓</span>' : ''}
+                ${sc.title}
+              </div>
+              <div class="text-[11px] text-emerald-400/65">${sc.category}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${s.keys.map(k => `<kbd class="px-2 py-1 rounded bg-cyber-panel border border-cyber-neon/40 text-[11px] font-bold text-cyber-neon">${k}</kbd>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function simulateShortcutSuccess() {
+      const list = getFilteredShortcuts();
+      const item = list[currentShortcutIdx];
+      SoundEngine.playSuccess();
+
+      if (!masteredShortcutIds.has(item.id)) {
+        masteredShortcutIds.add(item.id);
+        playerStats.xp += 75;
+        saveStats();
+      }
+
+      document.getElementById('shortcut-feedback-msg').innerHTML =
+        `<span class="text-cyber-lime font-extrabold">✔ EXECUTED! +75 XP EARNED</span>`;
+
+      setTimeout(() => {
+        nextShortcutChallenge();
+      }, 650);
+    }
+
+    function nextShortcutChallenge() {
+      const list = getFilteredShortcuts();
+      currentShortcutIdx = (currentShortcutIdx + 1) % list.length;
+      renderShortcutChallenge();
+    }
+
+    /* =========================================================================
+       8. GLOBAL PHYSICAL KEYBOARD LISTENER
+       ========================================================================= */
+    window.addEventListener('keydown', (e) => {
+      // Visual press animation on virtual keyboards
+      const code = normalizeCharToKeyCode(e.key);
+      document.querySelectorAll(`[data-key-code="${CSS.escape(code)}"]`).forEach(el => {
+        el.classList.add('keycap-pressed');
+        setTimeout(() => el.classList.remove('keycap-pressed'), 120);
+      });
+
+      // Page-specific keyboard routing
+      if (currentPage === 'home') {
+        const info = FINGER_MAP[e.key] || FINGER_MAP[code];
+        const readout = document.getElementById('home-finger-readout');
+        if (info && readout) {
+          SoundEngine.playKeyClick();
+          const label = e.key === ' ' ? 'SPACEBAR' : e.key.toUpperCase();
+          readout.innerHTML = `KEY <span class="text-white">[${label}]</span> → <span class="underline">${info.finger}</span>`;
+        }
+      } else if (currentPage === 'lessons') {
+        if (e.key === ' ' || e.key === 'Backspace' || e.key.length === 1) {
+          if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            handleLessonKey(e.key);
+          }
+        }
+      } else if (currentPage === 'arcade') {
+        if (e.key === 'Escape') {
+          togglePause();
+        } else if (ztypeState.running && !ztypeState.paused) {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            triggerEMPBlast();
+          } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            handleZTypeInput(e.key);
+          }
+        }
+      } else if (currentPage === 'shortcuts') {
+        const list = getFilteredShortcuts();
+        const item = list[currentShortcutIdx];
+        if (!item) return;
+        const spec = item[shortcutOS];
+
+        const pressedKey = e.key.toLowerCase();
+        const modifierMatch = shortcutOS === 'win'
+          ? (e.ctrlKey === !!spec.ctrl && e.shiftKey === !!spec.shift && e.altKey === !!spec.alt)
+          : (e.metaKey === !!spec.meta && e.shiftKey === !!spec.shift && e.altKey === !!spec.alt);
+
+        if (modifierMatch && pressedKey === spec.key) {
+          e.preventDefault();
+          simulateShortcutSuccess();
+        } else if ((e.ctrlKey || e.metaKey) && ['s', 'f', 'p', 'd', 'a', 'z', '/'].includes(pressedKey)) {
+          // Safely prevent accidental browser save/find/print dialogs while practicing in Dojo
+          e.preventDefault();
+          SoundEngine.playError();
+          document.getElementById('shortcut-feedback-msg').innerHTML =
+            `<span class="text-rose-400">Combo mismatch! Expected <strong>${spec.keys.join(' + ')}</strong></span>`;
+        }
+      }
+    });
+
+    /* =========================================================================
+       9. BOOTSTRAP APPLICATION ON WINDOW LOAD
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      updateDashboardUI();
+      buildVirtualKeyboard('home-virtual-keyboard', true);
+      buildVirtualKeyboard('lesson-virtual-keyboard', false);
+      initLessonTabs();
+      initZTypeCanvas();
+      initShortcutDojo();
+      startHeroDemo();
+      navigateTo('home');
+    });
+  </script>
+</body>
+</html>
